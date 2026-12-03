@@ -25,6 +25,7 @@ EthioRemit is an educational fintech portfolio project inspired by international
 | Feature | Implementation |
 | --- | --- |
 | Responsive landing page | Modern fintech interface and mobile navigation |
+| Demo login | Sample credentials, password visibility and dashboard navigation |
 | Exchange calculator | Illustrative USD-to-ETB conversion and fee preview |
 | Transfer simulator | Amount validation, fictional recipient and delivery method |
 | Delivery options | Simulated bank deposit, mobile wallet and cash pickup |
@@ -71,6 +72,9 @@ EthioRemit/
 │   ├── api/
 │   │   ├── health/route.ts
 │   │   └── transfers/route.ts
+│   ├── login/
+│   │   ├── page.tsx
+│   │   └── login.module.css
 │   ├── admin/page.tsx
 │   ├── dashboard/page.tsx
 │   ├── send/page.tsx
@@ -125,11 +129,16 @@ No environment variables, external API keys or database credentials are required
 
 | Page | Route |
 | --- | --- |
+| [Demo login](https://ethioremit.vercel.app/login) | `/login` |
 | [Home](https://ethioremit.vercel.app/) | `/` |
 | [Send money](https://ethioremit.vercel.app/send) | `/send` |
 | [Track transfer](https://ethioremit.vercel.app/track) | `/track` |
 | [Customer dashboard](https://ethioremit.vercel.app/dashboard) | `/dashboard` |
 | [Admin preview](https://ethioremit.vercel.app/admin) | `/admin` |
+
+## Demo login
+
+Visit [the login page](https://ethioremit.vercel.app/login) and use the sample account: `demo@ethioremit.example` / `Demo1234!`. These public fictional credentials are checked locally and are not sent or saved. Successful demo sign-in navigates to the dashboard; it does not create an authenticated session or restrict routes.
 
 ## Demo workflow
 
@@ -197,7 +206,8 @@ The original project is connected to the main branch for Git-based deployment. D
 - [x] Tracking and customer dashboard
 - [x] Read-only admin preview
 - [x] Vercel deployment
-- [ ] Registration, login and role-based authorization
+- [x] Demo login interface
+- [ ] Real registration, authentication and role-based authorization
 - [ ] PostgreSQL and Prisma persistence
 - [ ] Double-entry ledger and idempotent transaction processing
 - [ ] Agent dashboard and simulated cash pickup workflow
