@@ -32,13 +32,7 @@ cd EthioRemit
 npm install
 ```
 
-Copy `.env.example` to `.env.local`, then set:
-
-- `DATABASE_URL`: Neon PostgreSQL connection string.
-- `AUTH_SECRET`: random secret at least 32 characters (generate with `openssl rand -base64 32`).
-- `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: first administrator details; password must be at least 12 characters.
-
-Run database migrations and create the initial admin:
+Copy `.env.example` to `.env`, then set `DATABASE_URL` (Neon PostgreSQL), `AUTH_SECRET` (random secret at least 32 characters), `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` (at least 12 characters).
 
 ```bash
 npx prisma migrate deploy
@@ -68,15 +62,11 @@ Open http://localhost:3000. Full instructions: [AUTHENTICATION.md](./AUTHENTICAT
 - `POST /api/auth/logout` — clear the session cookie.
 - `GET /api/auth/me` — return the current session user.
 
-## Deployment on Vercel
+## Vercel deployment
 
-1. Import the GitHub repository into Vercel.
-2. Add `DATABASE_URL` and `AUTH_SECRET` as environment variables for Production, Preview and Development as needed.
-3. Add `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the environment used to provision the initial admin.
-4. Deploy, then run `npx prisma migrate deploy` against the target Neon database and run `npm run db:seed` once to provision the admin account.
-5. Remove the temporary `ADMIN_PASSWORD` environment variable after seeding if it is not needed by future deployments.
+Add `DATABASE_URL` and `AUTH_SECRET` to the Vercel project environment variables. Apply the migration and seed the first admin against the production database from a trusted local terminal. Then redeploy. See [AUTHENTICATION.md](./AUTHENTICATION.md).
 
-Never commit `.env.local` or paste secrets into source control.
+Never commit `.env` or paste secrets into source control.
 
 ## Current limitations
 
