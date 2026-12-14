@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import {usePathname} from "next/navigation";
-import {ArrowLeftRight,Menu,X} from "lucide-react";
+import {usePathname,useRouter} from "next/navigation";
+import {ArrowLeftRight,Menu,X,LogOut} from "lucide-react";
 import {useState} from "react";
-const links=[["/","Home"],["/dashboard","Dashboard"],["/send","Send money"],["/track","Track transfer"],["/admin","Admin demo"],["/login","Log in"]];
-export function Nav(){const path=usePathname();const [open,setOpen]=useState(false);return <header><div className="container nav-bar"><Link className="logo" href="/"><span className="logo-icon"><ArrowLeftRight size={22}/></span>Ethio<span>Remit</span></Link><nav className={open?"open":""}>{links.map(([href,label])=><Link key={href} className={path===href?"active":""} onClick={()=>setOpen(false)} href={href}>{label}</Link>)}</nav><span className="demo-tag">DEMO MODE</span><button aria-label="Toggle menu" className="mobile-menu" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></div></header>}
+const links=[["/","Home"],["/dashboard","Dashboard"],["/send","Send money"],["/track","Track transfer"],["/admin","Admin"]];
+export function Nav(){const path=usePathname();const router=useRouter();const [open,setOpen]=useState(false);const [busy,setBusy]=useState(false);async function logout(){setBusy(true);try{await fetch("/api/auth/logout",{method:"POST"});router.replace("/login");router.refresh();}finally{setBusy(false);setOpen(false);}}return <header><div className="container nav-bar"><Link className="logo" href="/"><span className="logo-icon"><ArrowLeftRight size={22}/></span>Ethio<span>Remit</span></Link><nav className={open?"open":""}>{links.map(([href,label])=><Link key={href} className={path===href?"active":""} onClick={()=>setOpen(false)} href={href}>{label}</Link>)}<Link href="/login" onClick={()=>setOpen(false)}>Sign in</Link><Link href="/register" onClick={()=>setOpen(false)}>Register</Link><button type="button" onClick={logout} disabled={busy} className="nav-logout"><LogOut size={15}/> {busy?"Signing out":"Sign out"}</button></nav><span className="demo-tag">SIMULATION</span><button aria-label="Toggle menu" className="mobile-menu" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></div></header>}
