@@ -18,15 +18,22 @@ export async function POST(request: NextRequest) {
   if (!challenge || challenge.consumedAt) return NextResponse.json({ error: "Request a new verification code." }, { status: 400 });
   if (challenge.expiresAt <= now) return NextResponse.json({ error: "This code has expired. Request a new one." }, { status: 400 });
   if (challenge.attempts >= OTP_MAX_ATTEMPTS) return NextResponse.json({ error: "Too many incorrect attempts. Request a new code later." }, { status: 429 });
-  const nextAttempts = challenge.attempts + 1;
-  await prisma.phoneOtp.update({ where: { userId: user.id }, data: { attempts: nextAttempts } });
+
+  // Conditional atomic increment prevents parallel requests from bypassing the attempt cap.
+  const claimed = await prisma.phoneOtp.updateMany({
+    where: { userId: user.id, codeHash: challenge.codeHash, consumedAt: null, expiresAt: { gt: now }, attempts: { lt: OTP_MAX_ATTEMPTS } },
+    data: { attempts: { increment: 1 } }
+  });
+  if (claimed.count !== 1) return NextResponse.json({ error: "This code is no longer valid. Request a new code." }, { status: 429 });
+
   if (!safeHashCompare(challenge.codeHash, hashOtp(user.id, user.phone, code))) {
-    const remaining = OTP_MAX_ATTEMPTS - nextAttempts;
+    const remaining = OTP_MAX_ATTEMPTS - (challenge.attempts + 1);
     return NextResponse.json({ error: remaining > 0 ? `Incorrect code. ${remaining} attempt(s) remaining.` : "Too many incorrect attempts. Request a new code later." }, { status: remaining > 0 ? 400 : 429 });
   }
+
   await prisma.$transaction([
     prisma.user.update({ where: { id: user.id }, data: { phoneVerifiedAt: now } }),
-    prisma.phoneOtp.update({ where: { userId: user.id }, data: { consumedAt: now } })
+    prisma.phoneOtp.updateMany({ where: { userId: user.id, consumedAt: null }, data: { consumedAt: now } })
   ]);
   const token = await createSession({ userId: user.id, email: user.email, name: user.name, role: "CUSTOMER", phoneVerified: true });
   const response = NextResponse.json({ message: "Phone number verified successfully.", next: "/dashboard" });
