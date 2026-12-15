@@ -11,6 +11,11 @@ export async function middleware(request: NextRequest) {
   }
   if (path.startsWith("/admin") && user.role !== "ADMIN") return NextResponse.redirect(new URL("/dashboard?error=admin-only", request.url));
   if (path.startsWith("/dashboard") && user.role === "ADMIN") return NextResponse.redirect(new URL("/admin", request.url));
+  if (path.startsWith("/verify-phone")) {
+    if (user.role === "ADMIN") return NextResponse.redirect(new URL("/admin", request.url));
+    if (user.phoneVerified) return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+  if (path.startsWith("/send") && user.role !== "ADMIN" && !user.phoneVerified) return NextResponse.redirect(new URL("/verify-phone", request.url));
   return NextResponse.next();
 }
-export const config = { matcher: ["/dashboard/:path*", "/send/:path*", "/admin/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/send/:path*", "/admin/:path*", "/verify-phone/:path*"] };

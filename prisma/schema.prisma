@@ -1,22 +1,38 @@
 generator client {
   provider = "prisma-client-js"
 }
-
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url = env("DATABASE_URL")
 }
-
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  phone String? @unique
+  phoneVerifiedAt DateTime?
   passwordHash String
-  role         Role     @default(CUSTOMER)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  role Role @default(CUSTOMER)
+  phoneOtp PhoneOtp?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
-
+model PhoneOtp {
+  id String @id @default(cuid())
+  userId String @unique
+  phone String
+  codeHash String
+  expiresAt DateTime
+  attempts Int @default(0)
+  sentAt DateTime
+  windowStartedAt DateTime
+  sendsInWindow Int @default(1)
+  consumedAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([expiresAt])
+}
 enum Role {
   CUSTOMER
   ADMIN
