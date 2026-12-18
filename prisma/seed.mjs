@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "../generated/prisma-admin/index.js";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -12,8 +12,8 @@ async function main() {
   const passwordHash = await bcrypt.hash(password, 12);
   await prisma.user.upsert({
     where: { email },
-    update: { name, passwordHash, role: "ADMIN" },
-    create: { name, email, passwordHash, role: "ADMIN" },
+    update: { name, passwordHash, role: "SUPER_ADMIN", isActive: true },
+    create: { name, email, passwordHash, role: "SUPER_ADMIN" },
   });
   console.log("Admin account provisioned:", email);
 }

@@ -1,39 +1,250 @@
+
 generator client {
   provider = "prisma-client-js"
+  output   = "../generated/prisma-admin"
 }
+
 datasource db {
-  provider = "postgresql"
-  url = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
+
 model User {
-  id String @id @default(cuid())
-  name String
-  email String @unique
-  phone String? @unique
-  phoneVerifiedAt DateTime?
-  passwordHash String
-  role Role @default(CUSTOMER)
-  phoneOtp PhoneOtp?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                         String                 @id @default(cuid())
+  name                       String
+  email                      String                 @unique
+  phone                      String?                @unique
+  phoneVerifiedAt            DateTime?
+  passwordHash               String
+  role                       Role                   @default(CUSTOMER)
+  isActive                   Boolean                @default(true)
+  country                    String                 @default("ET") @db.Char(2)
+  region                     String?
+  assignedManagerId          String?
+  assignedManager            User?                  @relation("CustomerManager", fields: [assignedManagerId], references: [id], onDelete: SetNull)
+  managedCustomers           User[]                 @relation("CustomerManager")
+  phoneOtp                   PhoneOtp?
+  wallet                     Wallet?
+  assignmentsAsCustomer      AdminAssignment[]      @relation("AssignmentCustomer")
+  assignmentsAsManager       AdminAssignment[]      @relation("AssignmentManager")
+  assignmentsMade            AdminAssignment[]      @relation("AssignmentActor")
+  walletTransactionsCreated  WalletTransaction[]    @relation("WalletTransactionCreator")
+  transfersSent              Transfer[]              @relation("TransferSender")
+  assignedTransfers          Transfer[]              @relation("TransferManager")
+  transfersApproved         Transfer[]              @relation("TransferApprover")
+  transfersRejected         Transfer[]              @relation("TransferRejector")
+  transferApprovals          TransferApproval[]
+  notifications              Notification[]
+  auditEntries               AuditLog[]
+  exchangeRatesUpdated       ExchangeRate[]
+  createdAt                  DateTime                @default(now())
+  updatedAt                  DateTime                @updatedAt
+
+  @@index([role, isActive])
+  @@index([assignedManagerId])
 }
+
 model PhoneOtp {
-  id String @id @default(cuid())
-  userId String @unique
-  phone String
-  codeHash String
-  expiresAt DateTime
-  attempts Int @default(0)
-  sentAt DateTime
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  phone           String
+  codeHash        String
+  expiresAt       DateTime
+  attempts        Int       @default(0)
+  sentAt          DateTime
   windowStartedAt DateTime
-  sendsInWindow Int @default(1)
-  consumedAt DateTime?
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  sendsInWindow   Int       @default(1)
+  consumedAt      DateTime?
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
   @@index([expiresAt])
 }
+
 enum Role {
+  SUPER_ADMIN
   CUSTOMER
   ADMIN
+  MANAGER
+  CUSTOMER_SUPPORT
+}
+
+model AdminAssignment {
+  id              String   @id @default(cuid())
+  customerId      String
+  managerId       String
+  assignedById    String?
+  assignedAt      DateTime @default(now())
+  customer        User     @relation("AssignmentCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  manager         User     @relation("AssignmentManager", fields: [managerId], references: [id], onDelete: Restrict)
+  assignedBy      User?    @relation("AssignmentActor", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@index([customerId, assignedAt])
+  @@index([managerId, assignedAt])
+}
+
+model Wallet {
+  id           String              @id @default(cuid())
+  userId       String              @unique
+  balance      Decimal             @default(0) @db.Decimal(19, 2)
+  reservedBalance Decimal          @default(0) @db.Decimal(19, 2)
+  currency     String              @default("USD") @db.Char(3)
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([currency])
+}
+
+model WalletTransaction {
+  id               String                  @id @default(cuid())
+  reference        String                  @unique
+  idempotencyKey   String                  @unique
+  walletId         String
+  type             WalletTransactionType
+  amount           Decimal                 @db.Decimal(19, 2)
+  previousBalance  Decimal                 @db.Decimal(19, 2)
+  newBalance       Decimal                 @db.Decimal(19, 2)
+  previousReservedBalance Decimal           @default(0) @db.Decimal(19, 2)
+  newReservedBalance Decimal               @default(0) @db.Decimal(19, 2)
+  description      String
+  status           WalletTransactionStatus @default(COMPLETED)
+  createdByUserId  String
+  transferId       String?
+  wallet           Wallet                  @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  createdBy        User                    @relation("WalletTransactionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  transfer         Transfer?               @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  createdAt        DateTime                @default(now())
+
+  @@index([walletId, createdAt])
+  @@index([transferId])
+}
+
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+  RESERVATION
+  RELEASE
+}
+
+enum WalletTransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+model Transfer {
+  id                    String               @id @default(cuid())
+  reference             String               @unique
+  submissionKey         String               @unique
+  senderId              String
+  assignedManagerId     String?
+  recipientName         String
+  recipientPhone        String
+  recipientCountry      String               @db.Char(2)
+  recipientDetails      String?
+  amount                Decimal              @db.Decimal(19, 2)
+  currency              String               @default("USD") @db.Char(3)
+  fee                   Decimal              @db.Decimal(19, 2)
+  totalAmount           Decimal              @db.Decimal(19, 2)
+  exchangeRate          Decimal              @db.Decimal(20, 8)
+  receiveAmount         Decimal              @db.Decimal(19, 2)
+  paymentMethod         String
+  purpose               String
+  status                TransferStatus       @default(PENDING)
+  rejectionReason       String?
+  additionalInfoRequest String?
+  customerResponse      String?
+  approvedById          String?
+  approvedAt            DateTime?
+  rejectedById          String?
+  rejectedAt            DateTime?
+  sender                User                 @relation("TransferSender", fields: [senderId], references: [id], onDelete: Restrict)
+  assignedManager       User?                @relation("TransferManager", fields: [assignedManagerId], references: [id], onDelete: SetNull)
+  approvedBy            User?                @relation("TransferApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  rejectedBy            User?                @relation("TransferRejector", fields: [rejectedById], references: [id], onDelete: SetNull)
+  approvals             TransferApproval[]
+  walletTransactions    WalletTransaction[]
+  notifications         Notification[]
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  @@index([status, createdAt])
+  @@index([senderId, createdAt])
+  @@index([assignedManagerId, status, createdAt])
+}
+
+model TransferApproval {
+  id          String         @id @default(cuid())
+  transferId  String
+  actorId     String
+  action      TransferAction
+  reason      String?
+  createdAt   DateTime       @default(now())
+  transfer    Transfer       @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  actor       User           @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([transferId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  userId      String
+  transferId  String?
+  title       String
+  message     String
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transfer    Transfer? @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([transferId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorId     String
+  action      String
+  entityType  String
+  entityId    String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  actor       User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+}
+
+model ExchangeRate {
+  id            String   @id @default(cuid())
+  baseCurrency  String   @db.Char(3)
+  quoteCurrency String   @db.Char(3)
+  rate          Decimal  @db.Decimal(20, 8)
+  updatedById   String?
+  updatedBy     User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([baseCurrency, quoteCurrency])
+  @@index([updatedAt])
+}
+
+enum TransferStatus {
+  PENDING
+  INFO_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum TransferAction {
+  APPROVED
+  REJECTED
+  INFO_REQUESTED
+  INFO_PROVIDED
 }

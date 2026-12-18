@@ -1,9 +1,7 @@
-"use client";
-import {Suspense,useState} from "react";
-import {useSearchParams} from "next/navigation";
-import Link from "next/link";
-import {ArrowRight,CheckCircle2,Clock3,Search,XCircle,Hourglass} from "lucide-react";
-import {useTransfers} from "@/components/Store";
-import {money} from "@/lib/demo";
-function Tracking(){const params=useSearchParams();const [query,setQuery]=useState(params.get("ref")||"");const [ref,setRef]=useState(params.get("ref")||"");const {transfers}=useTransfers();const found=transfers.find(t=>t.id.toLowerCase()===ref.trim().toLowerCase());const approved=found?.status==="Approved"||found?.status==="Completed";const rejected=found?.status==="Disapproved";return <main className="page"><div className="container narrow"><div className="page-title"><small>TRANSFER TRACKING</small><h1>Every step, in sight.</h1><p>Enter a demo reference number to check its simulated transfer status.</p></div><div className="panel"><label htmlFor="ref">Transfer reference number</label><form className="search-form" onSubmit={e=>{e.preventDefault();setRef(query)}}><input id="ref" placeholder="ETR-2026-10021" value={query} onChange={e=>setQuery(e.target.value)}/><button className="btn black" type="submit"><Search size={17}/> Track</button></form><small>Example: ETR-2026-10021</small></div>{ref&&(found?<div className="panel result"><div className="result-top"><span>{rejected?<XCircle/>:approved?<CheckCircle2/>:<Hourglass/>}</span><div><small>TRANSFER FOUND</small><h2>{found.id}</h2></div><b className={"status "+(approved?"success":rejected?"rejected":"pending")}>{found.status}</b></div><div className="detail-grid">{[["Recipient",found.recipient],["Amount sent",money(found.amount)],["Amount received",money(found.received,"ETB")],["Delivery",found.method],["Date",found.date],["Destination","Ethiopia"]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div><div className="timeline"><div><CheckCircle2/> Transfer request submitted</div><div>{found.status==="Pending Approval"?<Hourglass/>:<CheckCircle2/>} {found.status==="Pending Approval"?"Waiting for admin approval":approved?"Admin approved this request":"Admin disapproved this request"}</div>{found.decisionNote&&<div className="decision-message">Admin note: {found.decisionNote}</div>}{found.status==="Completed"&&<div><CheckCircle2/> Marked completed (demo)</div>}</div><Link href="/dashboard" className="btn black">View dashboard <ArrowRight size={18}/></Link></div>:<div className="panel notfound"><Search/><h3>No demo transfer found</h3><p>Check the reference or try ETR-2026-10021. New records are stored only in your browser.</p></div>)}</div></main>}
-export default function Track(){return <Suspense fallback={<main className="page">Loading tracking…</main>}><Tracking/></Suspense>}
+import {redirect} from "next/navigation";
+
+export default async function LegacyTrackPage({searchParams}:{searchParams:Promise<{ref?:string|string[]}>}) {
+  const {ref}=await searchParams;
+  const query=typeof ref==="string"?`?ref=${encodeURIComponent(ref)}`:"";
+  redirect(`/dashboard/track${query}`);
+}

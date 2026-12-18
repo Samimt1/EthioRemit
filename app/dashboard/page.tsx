@@ -1,6 +1,15 @@
-"use client";
-import Link from "next/link";
-import {ArrowRight,ArrowUpRight,Clock3,Send,Wallet,CheckCircle2,XCircle,Hourglass} from "lucide-react";
-import {useTransfers} from "@/components/Store";
-import {money} from "@/lib/demo";
-export default function Dashboard(){const {transfers}=useTransfers();const completed=transfers.filter(t=>t.status==="Completed").length;const pending=transfers.filter(t=>t.status==="Pending Approval").length;return <main className="page"><div className="container"><div className="heading-row"><div><small>YOUR OVERVIEW</small><h1>Demo dashboard</h1><p>Submit transfers and follow the admin approval decision.</p></div><Link className="btn yellow" href="/send">New transfer <ArrowRight size={18}/></Link></div><div className="metrics"><div><span>Demo transfers <Send size={18}/></span><strong>{transfers.length}</strong><small>Sample and locally created</small></div><div><span>Simulated volume <Wallet size={18}/></span><strong>{money(transfers.reduce((s,t)=>s+t.amount,0))}</strong><small>No real funds moved</small></div><div><span>Awaiting approval <Hourglass size={18}/></span><strong>{pending}</strong><small>Admin decision pending</small></div><div><span>Completed <CheckCircle2 size={18}/></span><strong>{completed}</strong><small>Fictional status</small></div></div><div className="table-panel"><div className="table-heading"><div><h2>My transfer requests</h2><p>Status updates after admin review</p></div><Link href="/track">Track a transfer <ArrowUpRight size={16}/></Link></div><div className="table-wrap"><table><thead><tr><th>REFERENCE</th><th>RECIPIENT</th><th>AMOUNT</th><th>DELIVERY</th><th>STATUS</th><th>ADMIN NOTE</th><th></th></tr></thead><tbody>{transfers.map(t=><tr key={t.id}><td><strong>{t.id}</strong></td><td>{t.recipient}</td><td>{money(t.amount)}</td><td>{t.method}</td><td><span className={"status "+(t.status==="Approved"||t.status==="Completed"?"success":t.status==="Disapproved"?"rejected":"pending")}>{t.status}</span></td><td>{t.decisionNote||"—"}</td><td><Link href={"/track?ref="+encodeURIComponent(t.id)} aria-label={"Track "+t.id}><ArrowUpRight size={17}/></Link></td></tr>)}</tbody></table></div></div><p className="customer-note"><XCircle size={16}/> A disapproved request stays visible in your history with the admin's note. You can submit a new request if needed.</p></div></main>}
+import {redirect} from "next/navigation";
+import {DashboardHome} from "@/components/DashboardHome";
+import {getSessionUser} from "@/lib/auth";
+import {getWalletSummary} from "@/lib/wallet";
+
+export const dynamic="force-dynamic";
+
+export default async function DashboardPage() {
+  const session=await getSessionUser();
+  if (!session) redirect("/login?next=%2Fdashboard");
+  if (session.role!=="CUSTOMER") redirect("/admin");
+
+  const wallet=await getWalletSummary(session.userId);
+  return <DashboardHome initialWallet={wallet}/>;
+}
