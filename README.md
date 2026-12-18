@@ -43,7 +43,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000. Set the USD/ETB rate in Admin → Exchange Rates before customers submit transfers.
+
 
 ## Routes
 
@@ -84,12 +84,6 @@ Open http://localhost:3000. Set the USD/ETB rate in Admin → Exchange Rates bef
 - `GET /api/admin/wallets?search=...` — search customer accounts.
 - `POST /api/admin/wallets` — issue an idempotent wallet credit.
 - `GET/POST /api/admin/exchange-rates` — read/update the configured USD/ETB rate.
-
-## Vercel deployment
-
-Add `DATABASE_URL` and `AUTH_SECRET` to the Vercel project environment variables. Apply the migration and seed the first admin against the production database from a trusted local terminal. Then redeploy. See [AUTHENTICATION.md](./AUTHENTICATION.md).
-
-Never commit `.env` or paste secrets into source control.
 
 ## Current limitations
 
